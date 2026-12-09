@@ -2,10 +2,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetClinicSystem.Data;
 using VetClinicSystem.Models;
+using VetClinicSystem.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Veritabanı
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
