@@ -1,0 +1,99 @@
+@model IEnumerable<VetClinicSystem.Models.Appointment>
+@using VetClinicSystem.Models
+@{ ViewData["Title"] = "Randevular"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Randevular</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Randevu Al</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz randevu kaydı bulunmuyor.</div>
+}
+else
+{
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Tarih & Saat</th>
+                <th>Evcil Hayvan</th>
+                <th>Hizmet</th>
+                <th>Veteriner Hekim</th>
+                <th>Ücret</th>
+                <th>Durum</th>
+                @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                {
+                    <th style="width: 220px;">Yönetim</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var badgeClass = item.Status switch
+                {
+                    AppointmentStatus.Pending => "bg-warning text-dark",
+                    AppointmentStatus.Approved => "bg-success",
+                    AppointmentStatus.Rejected => "bg-danger",
+                    AppointmentStatus.Completed => "bg-secondary",
+                    _ => "bg-light text-dark"
+                };
+
+                <tr>
+                    <td>
+                        <strong>@item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")</strong><br />
+                        <small class="text-muted">@item.DurationMinutes dk</small>
+                    </td>
+                    <td>@item.Pet?.Name</td>
+                    <td>@item.Service?.Name</td>
+                    <td>@item.Veterinarian?.FullName</td>
+                    <td>@item.Price.ToString("N2") ₺</td>
+                    <td>
+                        <span class="badge @badgeClass">@item.Status</span>
+                        @if (!string.IsNullOrWhiteSpace(item.ExaminationNotes))
+                        {
+                            <div class="small text-muted mt-1">Not: @item.ExaminationNotes</div>
+                        }
+                    </td>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                    {
+                        <td>
+                            @if (item.Status == AppointmentStatus.Pending)
+                            {
+                                <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="status" value="@AppointmentStatus.Approved" />
+                                    <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                </form>
+                                <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="status" value="@AppointmentStatus.Rejected" />
+                                    <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
+                                </form>
+                            }
+                            else if (item.Status == AppointmentStatus.Approved)
+                            {
+                                <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="status" value="@AppointmentStatus.Completed" />
+                                    <input type="text" name="examinationNotes" class="form-control form-control-sm" placeholder="Muayene notu" />
+                                    <button type="submit" class="btn btn-sm btn-primary">Tamamla</button>
+                                </form>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}

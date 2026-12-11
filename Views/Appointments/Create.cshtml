@@ -1,0 +1,98 @@
+@{ ViewData["Title"] = "Yeni Randevu Al"; }
+
+<h2>Yeni Randevu Al</h2>
+<hr />
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post" id="appointmentForm">
+            <div class="mb-3">
+                <label class="form-label">Evcil Hayvan</label>
+                <select name="petId" asp-items="ViewBag.Pets" class="form-select" required></select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Hizmet</label>
+                <select name="serviceId" id="serviceSelect" asp-items="ViewBag.Services" class="form-select" required>
+                    <option value="">-- Hizmet Seçiniz --</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Tarih</label>
+                <input type="date" name="date" id="dateInput" class="form-control"
+                       min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            </div>
+
+            <div class="mb-3">
+                <button type="button" id="checkSlotsBtn" class="btn btn-outline-primary">Uygun Saatleri Getir</button>
+            </div>
+
+            <div id="slotsContainer" class="mb-3"></div>
+
+            <input type="hidden" name="veterinarianId" id="veterinarianIdInput" required />
+            <input type="hidden" name="time" id="timeInput" required />
+
+            <button type="submit" id="submitBtn" class="btn btn-success" disabled>Randevu Talebi Oluştur</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("checkSlotsBtn").addEventListener("click", async function () {
+            const serviceId = document.getElementById("serviceSelect").value;
+            const date = document.getElementById("dateInput").value;
+            const container = document.getElementById("slotsContainer");
+            const submitBtn = document.getElementById("submitBtn");
+
+            submitBtn.disabled = true;
+            document.getElementById("veterinarianIdInput").value = "";
+            document.getElementById("timeInput").value = "";
+
+            if (!serviceId || !date) {
+                container.innerHTML = '<div class="alert alert-warning">Lütfen önce hizmet ve tarih seçiniz.</div>';
+                return;
+            }
+
+            container.innerHTML = '<div class="text-muted">Uygun saatler hesaplanıyor...</div>';
+
+            const response = await fetch(`/Appointments/GetAvailableSlots?serviceId=${serviceId}&date=${date}`);
+            const slots = await response.json();
+
+            if (!slots || slots.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning">Seçilen tarihte uygun veteriner veya boş saat bulunamadı (Hafta içi bir gün seçmeyi deneyin).</div>';
+                return;
+            }
+
+            let html = "";
+            slots.forEach(vet => {
+                html += `<div class="card mb-2"><div class="card-body">`;
+                html += `<h6 class="card-title mb-1">${vet.veterinarianName}</h6>`;
+                html += `<small class="text-muted d-block mb-2">${vet.specialties}</small>`;
+                vet.availableTimes.forEach(t => {
+                    html += `<button type="button" class="btn btn-sm btn-outline-success me-1 mb-1 slot-btn"
+                                data-vet="${vet.veterinarianId}" data-time="${t}">${t}</button>`;
+                });
+                html += `</div></div>`;
+            });
+            container.innerHTML = html;
+
+            document.querySelectorAll(".slot-btn").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    document.querySelectorAll(".slot-btn").forEach(b => b.classList.replace("btn-success", "btn-outline-success"));
+                    this.classList.replace("btn-outline-success", "btn-success");
+                    document.getElementById("veterinarianIdInput").value = this.dataset.vet;
+                    document.getElementById("timeInput").value = this.dataset.time;
+                    submitBtn.disabled = false;
+                });
+            });
+        });
+    </script>
+}

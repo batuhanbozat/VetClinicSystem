@@ -1,0 +1,89 @@
+@model VetClinicSystem.Models.Pet
+@{ ViewData["Title"] = $"{Model.Name} - Detaylar"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Name (@Model.Species)</h2>
+    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <p class="mb-1"><strong>Irk:</strong> @(Model.Breed ?? "-")</p>
+        <p class="mb-1"><strong>Doğum Tarihi:</strong> @Model.BirthDate.ToString("dd.MM.yyyy")</p>
+        <p class="mb-0"><strong>Kilo:</strong> @Model.WeightKg kg</p>
+    </div>
+</div>
+
+<h4>Aşı Kayıtları</h4>
+<table class="table table-bordered table-sm align-middle mb-4">
+    <thead class="table-light">
+        <tr>
+            <th>Aşı Adı</th>
+            <th>Yapıldığı Tarih</th>
+            <th>Sonraki Doz</th>
+            <th>Not</th>
+            <th style="width: 90px;">İşlem</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Vaccinations.Any())
+        {
+            <tr><td colspan="5" class="text-center text-muted">Aşı kaydı bulunmuyor.</td></tr>
+        }
+        else
+        {
+            @foreach (var v in Model.Vaccinations)
+            {
+                <tr>
+                    <td>@v.VaccineName</td>
+                    <td>@v.DateAdministered.ToString("dd.MM.yyyy")</td>
+                    <td>@(v.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                    <td>@(v.Notes ?? "-")</td>
+                    <td>
+                        <form asp-action="DeleteVaccination" asp-route-id="@v.Id" method="post"
+                              onsubmit="return confirm('Aşı kaydını silmek istiyor musunuz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+
+<div class="card">
+    <div class="card-header">Yeni Aşı Kaydı Ekle</div>
+    <div class="card-body">
+        <form asp-action="AddVaccination" method="post" class="row g-3">
+            <input type="hidden" name="PetId" value="@Model.Id" />
+            <div class="col-md-3">
+                <label class="form-label">Aşı Adı</label>
+                <input name="VaccineName" class="form-control" required placeholder="Örn: Kuduz Aşısı" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Yapıldığı Tarih</label>
+                <input name="DateAdministered" type="date" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Sonraki Doz Tarihi</label>
+                <input name="NextDueDate" type="date" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Not</label>
+                <input name="Notes" class="form-control" placeholder="İsteğe bağlı" />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-success">Aşı Ekle</button>
+            </div>
+        </form>
+    </div>
+</div>
